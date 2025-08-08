@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Flash Français — Thomas (fr‑FR) Voice</title>
+<style>
+  :root { --bg:#0f1220; --card:#161a2f; --accent:#7aa2ff; --muted:#a9b1d6; }
+  html, body { height:100%; }
+  body {
+    margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    background: radial-gradient(1200px 800px at 10% 0%, #121531, #0b0e1d 70%); color:var(--muted);
+    display:grid; grid-template-rows:auto 1fr auto; min-height:100vh;
+  }
+  header, footer { padding:12px 16px; }
+  header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; border-bottom:1px solid #1f2344; }
+  h1 { font-size:18px; margin:0; color:white; letter-spacing:0.3px; }
+  .pill { background:#1b2040; color:var(--accent); padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid #232856; }
+  main { display:grid; place-items:center; padding:16px; }
+  .card { background:linear-gradient(180deg,#181c38,#11152b); border:1px solid #24284d; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.35); width:min(900px,96vw); padding:18px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .grow { flex:1 1 auto; }
+  .question { background:#101431; border:1px solid #22264b; border-radius:12px; padding:18px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .prompt { font-size:20px; color:#e1e6ff; }
+  .choices { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .btn { background:#1a1f3e; border:1px solid #272d5a; color:#e2e7ff; border-radius:10px; padding:12px; cursor:pointer; text-align:left; transition:transform .02s, border-color .2s, background .2s; user-select:none; }
+  .btn:hover { transform:translateY(-1px); border-color:#33408b; }
+  .btn.correct { background:#163626; border-color:#245d3f; }
+  .btn.wrong { background:#3a1b23; border-color:#6b2636; }
+  .stats { display:flex; gap:14px; font-size:13px; color:#c4c9ff; flex-wrap:wrap; }
+  .stat { background:#14183a; border:1px solid #232855; padding:6px 10px; border-radius:8px; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; }
+  .control-btn { background:#13183a; border:1px solid #222754; color:#c8d0ff; border-radius:8px; padding:8px 10px; cursor:pointer; font-size:13px; }
+  .tiny { font-size:11px; opacity:.85; }
+  input[type="file"] { display:none; }
+  .toggle { display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+  .hr { height:1px; background:#24284d; margin:14px 0; }
+  .field { background:#0f1330; border:1px solid #212650; border-radius:8px; padding:8px 10px; color:#e6ebff; }
+  details { background:#12163a; border:1px solid #242a58; border-radius:10px; padding:8px 10px; }
+  details summary { cursor:pointer; color:#dbe2ff; }
+  .selects { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .nextArea { display:none; align-items:center; gap:10px; margin-top:10px; }
+  .nextBtn { background:#0f1438; border:1px solid #2b3575; padding:8px 12px; border-radius:8px; color:#e6ebff; cursor:pointer; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Flash Français</h1>
+    <span class="pill">Thomas (fr‑FR) voice • A1 → B2 • Debate</span>
+    <div class="grow"></div>
+    <div class="stats">
+      <div class="stat" id="score">Score: 0</div>
+      <div class="stat" id="streak">Streak: 0 🔥</div>
+      <div class="stat" id="progress">0 / 0</div>
+      <div class="stat" id="mode">Mode: EN→FR</div>
+      <div class="stat" id="voiceBadge">Voice: (loading…)</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div class="controls">
+          <button class="control-btn" id="flipMode">Flip Mode</button>
+          <button class="control-btn" id="speakPrompt">🔊 Speak</button>
+          <button class="control-btn" id="skip">Skip</button>
+          <button class="control-btn" id="replay">Replay</button>
+        </div>
+        <div class="controls">
+          <label class="toggle"><input type="checkbox" id="hardMode">Hard mode</label>
+          <label class="toggle"><input type="checkbox" id="typingMode">Typing mode</label>
+          <label class="toggle"><input type="checkbox" id="manualWrong">Manual next after wrong</label>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="question">
+        <div class="prompt" id="prompt">Loading…</div>
+        <div class="selects">
+          <div>
+            <span class="tiny">Deck:</span>
+            <select id="deckSelect" class="field">
+              <optgroup label="Words">
+                <option value="wordsA1">Words — A1</option>
+                <option value="wordsA2B1">Words — A2–B1</option>
+                <option value="wordsB2">Words — B2</option>
+              </optgroup>
+              <optgroup label="Phrases">
+                <option value="phrasesCore">Phrases — Core</option>
+                <option value="phrasesTravel">Phrases — Travel</option>
+                <option value="phrasesMedical">Phrases — Medical</option>
+                <option value="phrasesOpinions">Phrases — Opinions & Arguments</option>
+                <option value="phrasesB2Debate">Phrases — B2 Debate & Nuance</option>
+              </optgroup>
+              <optgroup label="Custom">
+                <option value="custom">Custom (load CSV)</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="typingWrap" style="display:none; margin-top:10px;">
+        <input id="typingInput" class="field" placeholder="Type your answer…" style="width:100%; font-size:16px;" />
+      </div>
+
+      <div class="choices" id="choices"></div>
+
+      <div class="nextArea" id="nextArea">
+        <button class="nextBtn" id="nextBtn">Next</button>
+        <div class="tiny">Press <b>Space</b> or tap <b>Next</b> to continue</div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="row" style="justify-content: space-between;">
+        <div class="controls">
+          <button class="control-btn" id="loadCsvBtn">Import CSV</button>
+          <button class="control-btn" id="exportCsvBtn">Export CSV</button>
+          <input type="file" id="csvFile" accept=".csv" />
+        </div>
+        <div class="controls">
+          <input id="search" class="field" placeholder="Quick-add: english = french" />
+          <button class="control-btn" id="addWordBtn">Add</button>
+        </div>
+      </div>
+
+      <details style="margin-top:12px;">
+        <summary>How it works</summary>
+        <ul>
+          <li>Pick a deck (Words or Phrases). Multiple choice by default; toggle <b>Typing mode</b> for recall.</li>
+          <li><b>Flip Mode</b> switches direction EN→FR / FR→EN.</li>
+          <li><b>Hard mode</b> adds more distractors.</li>
+          <li><b>Manual next after wrong</b> lets you study feedback before advancing (Space/Next).</li>
+          <li>Import or export a CSV (<span class="tiny">English,French</span>) to customize.</li>
+          <li>Speech uses <b>Thomas (fr‑FR)</b> if available on your device.</li>
+        </ul>
+      </details>
+    </div>
+  </main>
+
+  <footer>
+    <span class="tiny">Local-first. Your progress is saved in your browser per deck.</span>
+  </footer>
+
+<script>
+(function(){
+  // ---------- Voice: lock to Thomas if present ----------
+  let selectedVoice = null;
+  function pickThomas(){
+    const voices = window.speechSynthesis.getVoices() || [];
+    // 1) Exact name Thomas
+    let v = voices.find(v => v.name.trim().toLowerCase() === 'thomas');
+    // 2) Contains 'Thomas'
+    if (!v) v = voices.find(v => /thomas/i.test(v.name));
+    // 3) Any fr-FR
+    if (!v) v = voices.find(v => /^fr(-|_)fr$/i.test(v.lang || ''));
+    // 4) Any French
+    if (!v) v = voices.find(v => /^fr(-|_)/i.test(v.lang || ''));
+    // 5) Last resort: first available
+    if (!v) v = voices[0] || null;
+    selectedVoice = v;
+    document.getElementById('voiceBadge').textContent = "Voice: " + (v ? `${v.name} (${v.lang})` : "not available");
+  }
+  function speak(text){
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      if (selectedVoice){
+        u.voice = selectedVoice;
+        u.lang = selectedVoice.lang || 'fr-FR';
+      } else {
+        u.lang = 'fr-FR';
+      }
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch(e){}
+  }
+  if ('speechSynthesis' in window){
+    window.speechSynthesis.onvoiceschanged = function(){ if (!selectedVoice) pickThomas(); };
+    setTimeout(()=>{ if (!selectedVoice) pickThomas(); }, 200);
+  }
+
+  // ---------- Decks ----------
+  const wordsA1 = [
+    ["hello","bonjour"],["goodbye","au revoir"],["please","s'il vous plaît"],["thank you","merci"],
+    ["yes","oui"],["no","non"],["sorry","désolé"],["excuse me","excusez-moi"],
+    ["water","eau"],["bread","pain"],["cheese","fromage"],["coffee","café"],["tea","thé"],
+    ["bathroom","toilettes"],["ticket","billet"],["station","gare"],["airport","aéroport"],
+    ["left","gauche"],["right","droite"],["straight ahead","tout droit"],
+    ["today","aujourd'hui"],["tomorrow","demain"],["yesterday","hier"],
+    ["morning","matin"],["evening","soir"],["night","nuit"],
+    ["to buy","acheter"],["to eat","manger"],["to drink","boire"],["to go","aller"],
+    ["to want","vouloir"],["to need","avoir besoin de"]
+  ];
+
+  const wordsA2B1 = [
+    ["to improve","améliorer"],["to try","essayer"],["to succeed","réussir"],["to fail","échouer"],
+    ["to seem","sembler"],["to appear","paraître"],["to choose","choisir"],["to increase","augmenter"],
+    ["to decrease","diminuer"],["to prevent","empêcher"],["to allow","permettre"],["to suggest","suggérer"],
+    ["to suppose","supposer"],["to guess","deviner"],["to notice","remarquer"],["to realize (become aware)","se rendre compte"],
+    ["to remember","se souvenir (de)"],["to manage/handle","gérer"],["to plan","prévoir"],["to avoid","éviter"],
+    ["to deserve","mériter"],["to risk","risquer"],["to borrow","emprunter"],["to lend","prêter"],
+    ["refund","remboursement"],["deadline","échéance"],["appointment","rendez-vous"],["schedule (noun)","emploi du temps"],
+    ["postpone","reporter"],["cancel","annuler"],["meanwhile","pendant ce temps"],["nevertheless","néanmoins"],
+    ["whereas","alors que"],["even though","bien que"],["as soon as","dès que"],["provided that","à condition que"],
+    ["since (because)","puisque"],["instead of","au lieu de"],["on the other hand","en revanche"],["by the way","au fait"],
+    ["at least","au moins"],["hardly","à peine"],["usually","d'habitude"],["no longer","ne ... plus"],
+    ["already","déjà"],["recently","récemment"],["to be used to","être habitué à"],["to manage to","réussir à"]
+  ];
+
+  const wordsB2 = [
+    ["challenge","défi"],["issue / matter","enjeu"],["stakeholders","parties prenantes"],
+    ["trade‑off","compromis"],["trend","tendance"],["impact","répercussion / impact"],
+    ["outcome / result","aboutissement / résultat"],["evidence","preuve(s)"],
+    ["assumption","hypothèse"],["bias","biais"],["reliability","fiabilité"],["efficiency","efficacité"],
+    ["shortage","pénurie"],["surplus","surplus / excédent"],["burden","fardeau"],
+    ["benefit","avantage / bénéfice"],["drawback","inconvénient"],["scope / extent","ampleur / portée"],
+    ["framework","cadre"],["policy","politique (mesure)"],["guideline","directive"],
+    ["to assess / evaluate","évaluer"],["to ensure","veiller à / garantir"],
+    ["to address (a problem)","aborder / traiter"],["to advocate for","prôner / défendre"],
+    ["to acknowledge","reconnaître"],["to mitigate","atténuer / réduire"],
+    ["to foster / promote","favoriser / promouvoir"],["to hinder","entraver"],
+    ["to trigger","déclencher"],["to entail / involve","entraîner / impliquer"],
+    ["to comply with","se conformer à / respecter"],["to implement","mettre en œuvre"],
+    ["to oversee","superviser"],["to tackle","s'attaquer à"],["to worsen","empirer / s'aggraver"],
+    ["to improve steadily","s'améliorer régulièrement"],["to arise","survenir / émerger"],
+    ["widespread","répandu"],["compelling","convaincant / percutant"],
+    ["meaningful","significatif"],["subtle","subtil"],["thorough","approfondi"],
+    ["sustainable","durable"],["feasible","faisable / réalisable"],["relevant","pertinent"],
+    ["cost‑effective","rentable"],["counterproductive","contre‑productif"],
+    ["on average","en moyenne"],["roughly / approximately","environ / à peu près"],
+    ["from my perspective","de mon point de vue"],["to a certain extent","dans une certaine mesure"],
+    ["it is worth noting that","il convient de noter que"],["needless to say","inutile de dire que"],
+    ["to sum up / in short","pour résumer / en bref"],["beyond that","au‑delà de cela"],
+    ["as a result / therefore","par conséquent"],["by contrast","en revanche / par contraste"],
+    ["ultimately","en fin de compte"],["to come down to","se résumer à"],["to shed light on","éclairer / mettre en lumière"]
+  ];
+
+  const phrasesCore = [
+    ["How are you?","Comment ça va ?"],["Nice to meet you","Enchanté(e)"],["What time is it?","Quelle heure est-il ?"],
+    ["I’m looking for…","Je cherche…"],["I live here","J'y habite"],["I would like a coffee","Je voudrais un café"],
+    ["Can you help me?","Pouvez-vous m'aider ?"],["How do you say…?","Comment dit-on…?"],
+    ["I don’t know","Je ne sais pas"],["I agree","Je suis d'accord"],["I’m late","Je suis en retard"],
+    ["That makes sense","Ça a du sens"],["It depends","Ça dépend"],["As far as I know","À ma connaissance"],
+    ["Just in case","Au cas où"],["I’m used to it","J'en ai l'habitude"]
+  ];
+
+  const phrasesTravel = [
+    ["Where is the check‑in desk?","Où se trouve l'enregistrement ?"],
+    ["What’s the gate number?","Quel est le numéro de la porte d'embarquement ?"],
+    ["How much is a single ticket?","Combien coûte un billet simple ?"],
+    ["I have a reservation","J'ai une réservation"],
+    ["Do you have a room with a shower?","Avez-vous une chambre avec douche ?"],
+    ["I’d like to rent a car","Je voudrais louer une voiture"],
+    ["What time does it open/close?","À quelle heure ça ouvre/ferme ?"],
+    ["Is breakfast included?","Le petit-déjeuner est-il compris ?"],
+    ["Could you call a taxi?","Pourriez-vous appeler un taxi ?"],
+    ["I’m looking for the pharmacy","Je cherche la pharmacie"],
+    ["Is it far?","Est-ce que c'est loin ?"],
+    ["Can I pay by card?","Je peux payer par carte ?"],
+    ["I lost my luggage","J'ai perdu mes bagages"],
+    ["My train is delayed","Mon train est en retard"],
+    ["How long does it take?","Ça prend combien de temps ?"]
+  ];
+
+  const phrasesMedical = [
+    ["Where does it hurt?","Où avez-vous mal ?"],
+    ["How long has this been going on?","Depuis quand cela dure-t-il ?"],
+    ["Shortness of breath on exertion","Dyspnée d'effort"],
+    ["Any allergies?","Avez-vous des allergies ?"],
+    ["I feel dizzy/lightheaded","Je me sens étourdi"],
+    ["Numbness or tingling","Engourdissement ou picotements"],
+    ["Please take a deep breath","Prenez une grande inspiration, s'il vous plaît"],
+    ["I’m going to prescribe a blood test","Je vais prescrire une prise de sang"],
+    ["You need an X‑ray / CT scan","Il vous faut une radio / un scanner"],
+    ["This medication may cause drowsiness","Ce médicament peut provoquer de la somnolence"],
+    ["Take it twice a day with food","Prenez-le deux fois par jour avec de la nourriture"],
+    ["Come back for a follow‑up","Revenez pour un suivi"],
+    ["The results are reassuring","Les résultats sont rassurants"],
+    ["We need to rule out an infection","Nous devons exclure une infection"],
+    ["Please let me know if it gets worse","Prévenez-moi si ça s'aggrave"]
+  ];
+
+  const phrasesOpinions = [
+    ["In my opinion…","À mon avis…"],
+    ["I tend to think that…","J'ai tendance à penser que…"],
+    ["On the one hand…, on the other hand…","D'un côté…, de l'autre…"],
+    ["That said, I admit that…","Cela dit, j'admets que…"],
+    ["We should take into account…","Il faut prendre en compte…"],
+    ["I disagree for two reasons","Je ne suis pas d'accord pour deux raisons"],
+    ["First…, second…","Premièrement…, deuxièmement…"],
+    ["It seems obvious to me that…","Il me paraît évident que…"],
+    ["However, it depends on the context","Cependant, cela dépend du contexte"],
+    ["Let’s be honest…","Soyons honnêtes…"],
+    ["With all due respect…","Avec tout le respect que je vous dois…"],
+    ["I’m not convinced","Je ne suis pas convaincu(e)"],
+    ["I might be wrong, but…","Je me trompe peut-être, mais…"],
+    ["To be fair…","Pour être juste…"],
+    ["In the end, what matters is…","Au final, ce qui compte, c'est…"]
+  ];
+
+  const phrasesB2Debate = [
+    ["If we look beyond the headlines…","Si on dépasse les gros titres…"],
+    ["It’s tempting to say that…, but…","Il est tentant de dire que…, mais…"],
+    ["This argument rests on the assumption that…","Cet argument repose sur l'hypothèse que…"],
+    ["I’m skeptical for two main reasons","Je suis sceptique pour deux raisons principales"],
+    ["The evidence is mixed at best","Les preuves sont au mieux mitigées"],
+    ["We should distinguish between X and Y","Il faut distinguer entre X et Y"],
+    ["Correlation doesn’t imply causation","La corrélation n'implique pas la causalité"],
+    ["That objection is valid, yet limited","Cette objection est valable, mais limitée"],
+    ["Let me clarify what I mean by…","Permettez-moi de préciser ce que j'entends par…"],
+    ["It comes down to a question of priorities","Cela se résume à une question de priorités"],
+    ["In practical terms…","Concrètement…"],
+    ["In theory yes, but in practice…","En théorie oui, mais en pratique…"],
+    ["We’re talking about a trade‑off between… and…","On parle d'un compromis entre… et…"],
+    ["I concede that point","Je vous l'accorde"],
+    ["That’s a fair criticism","C'est une critique juste"],
+    ["To avoid misunderstanding…","Pour éviter tout malentendu…"],
+    ["From an ethical standpoint…","D'un point de vue éthique…"],
+    ["The benefits may not outweigh the risks","Les bénéfices ne l'emportent peut-être pas sur les risques"],
+    ["It would be premature to conclude that…","Il serait prématuré d'en conclure que…"],
+    ["Ultimately, it depends on how we define…","Au final, cela dépend de la façon dont on définit…"]
+  ];
+
+  const decks = { wordsA1, wordsA2B1, wordsB2, phrasesCore, phrasesTravel, phrasesMedical, phrasesOpinions, phrasesB2Debate };
+
+  // ---------- Game state ----------
+  let items = [], modeEF = true, hardMode = false, typingMode = false, manualWrong = false;
+  let waitingForNext = false, current = null, score = 0, streak = 0, totalSeen = 0, customDeck = [];
+
+  const els = {
+    prompt: document.getElementById('prompt'),
+    choices: document.getElementById('choices'),
+    score: document.getElementById('score'),
+    streak: document.getElementById('streak'),
+    progress: document.getElementById('progress'),
+    mode: document.getElementById('mode'),
+    flipMode: document.getElementById('flipMode'),
+    speakPrompt: document.getElementById('speakPrompt'),
+    skip: document.getElementById('skip'),
+    replay: document.getElementById('replay'),
+    hardMode: document.getElementById('hardMode'),
+    typingMode: document.getElementById('typingMode'),
+    manualWrong: document.getElementById('manualWrong'),
+    typingWrap: document.getElementById('typingWrap'),
+    typingInput: document.getElementById('typingInput'),
+    deckSelect: document.getElementById('deckSelect'),
+    loadCsvBtn: document.getElementById('loadCsvBtn'),
+    exportCsvBtn: document.getElementById('exportCsvBtn'),
+    csvFile: document.getElementById('csvFile'),
+    search: document.getElementById('search'),
+    addWordBtn: document.getElementById('addWordBtn'),
+    nextArea: document.getElementById('nextArea'),
+    nextBtn: document.getElementById('nextBtn'),
+    voiceBadge: document.getElementById('voiceBadge'),
+  };
+
+  function saveState() {
+    localStorage.setItem('ff_state_v8', JSON.stringify({
+      items, modeEF, hardMode, typingMode, manualWrong, score, streak, totalSeen,
+      deck: els.deckSelect.value
+    }));
+  }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem('ff_state_v8');
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      modeEF = s.modeEF ?? true;
+      hardMode = !!s.hardMode;
+      typingMode = !!s.typingMode;
+      manualWrong = !!s.manualWrong;
+      score = s.score|0; streak = s.streak|0; totalSeen = s.totalSeen|0;
+      if (s.deck) els.deckSelect.value = s.deck;
+      return true;
+    } catch(e){ return false; }
+  }
+
+  function initDeck(name) {
+    const base = name === 'custom' ? customDeck : (decks[name] || wordsA1);
+    items = base.map(([en, fr]) => ({ en, fr, ef: 0, ff: 0, seen: 0, correct: 0, wrong: 0 }));
+    totalSeen = 0; waitingForNext = false;
+    els.nextArea.style.display = "none";
+    updateStats();
+  }
+
+  function pickItem() {
+    const dir = modeEF ? 'ef' : 'ff';
+    const weights = items.map(it => 1 / (1 + it[dir] + it.correct*0.2));
+    const sum = weights.reduce((a,b)=>a+b,0);
+    let r = Math.random()*sum;
+    for (let i=0;i<items.length;i++){ r -= weights[i]; if (r <= 0) return items[i]; }
+    return items[items.length-1];
+  }
+
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+  function speakPrompt(){ const text = modeEF ? current.en : current.fr; speak(text); }
+
+  function renderQuestion(replay=false){
+    if (!items.length) return;
+    if (!replay) current = pickItem();
+    els.prompt.textContent = modeEF ? current.en : current.fr;
+    els.mode.textContent = "Mode: " + (modeEF ? "EN→FR" : "FR→EN");
+    els.choices.innerHTML = "";
+    els.typingWrap.style.display = typingMode ? "block" : "none";
+    els.typingInput.value = "";
+    els.nextArea.style.display = "none";
+    waitingForNext = false;
+
+    const correct = modeEF ? current.fr : current.en;
+    if (!typingMode){
+      const choices = [correct];
+      const pool = items.filter(it => it !== current);
+      shuffle(pool);
+      const needed = hardMode ? 5 : 3;
+      for (let i=0;i<needed && i<pool.length;i++){
+        const cand = modeEF ? pool[i]?.fr : pool[i]?.en;
+        if (cand && !choices.includes(cand)) choices.push(cand);
+      }
+      shuffle(choices);
+      const frag = document.createDocumentFragment();
+      choices.forEach(choice => {
+        const b = document.createElement('button');
+        b.className = "btn";
+        b.textContent = choice;
+        b.onclick = () => grade(choice.trim(), correct.trim());
+        frag.appendChild(b);
+      });
+      els.choices.appendChild(frag);
+    } else {
+      els.typingInput.onkeydown = (ev)=>{ if (ev.key === 'Enter'){ grade(els.typingInput.value.trim(), correct.trim()); } };
+      els.typingInput.focus();
+    }
+    saveState();
+  }
+
+  function normalize(s){
+    return s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[’']/g,"'").trim();
+  }
+
+  function markFeedback(ok, correct, answer){
+    if (!typingMode){
+      [...els.choices.children].forEach(btn=>{
+        if (normalize(btn.textContent) === normalize(correct)) btn.classList.add('correct');
+        if (!ok && normalize(btn.textContent) === normalize(answer)) btn.classList.add('wrong');
+      });
+    } else {
+      els.prompt.innerHTML = ok ? `✅ Correct: <b>${correct}</b>` : `❌ It’s <b>${correct}</b>`;
+    }
+  }
+
+  function proceedNext(){
+    if (!waitingForNext) return;
+    waitingForNext = false;
+    els.nextArea.style.display = "none";
+    renderQuestion(false);
+  }
+
+  function grade(answer, correct){
+    const ok = normalize(answer) === normalize(correct);
+    current.seen++; totalSeen++;
+    if (ok){ current.correct++; (modeEF ? current.ef++ : current.ff++); score += 10; streak++; }
+    else { current.wrong++; score = Math.max(0, score-2); streak = 0; }
+    updateStats();
+    markFeedback(ok, correct, answer);
+    saveState();
+
+    const CORRECT_DELAY = 900, WRONG_DELAY = 1500;
+    if (ok){
+      setTimeout(()=>renderQuestion(false), CORRECT_DELAY);
+    } else {
+      if (els.manualWrong.checked){
+        waitingForNext = true;
+        els.nextArea.style.display = "flex";
+      } else {
+        setTimeout(()=>renderQuestion(false), WRONG_DELAY);
+      }
+    }
+  }
+
+  function updateStats(){
+    els.score.textContent = `Score: ${score}`;
+    els.streak.textContent = `Streak: ${streak} 🔥`;
+    const done = items.filter(it => (modeEF ? it.ef : it.ff) >= 3).length;
+    els.progress.textContent = `${done} / ${items.length}`;
+  }
+
+  // Controls
+  els.flipMode.onclick = ()=>{ modeEF = !modeEF; streak = 0; updateStats(); renderQuestion(false); };
+  els.speakPrompt.onclick = speakPrompt;
+  els.skip.onclick = ()=>{ if (waitingForNext) { proceedNext(); } else { streak = 0; updateStats(); renderQuestion(false); } };
+  els.replay.onclick = ()=> renderQuestion(true);
+  els.hardMode.onchange = ()=>{ hardMode = els.hardMode.checked; renderQuestion(true); saveState(); };
+  els.typingMode.onchange = ()=>{ typingMode = els.typingMode.checked; renderQuestion(true); saveState(); };
+  els.manualWrong.onchange = ()=>{ manualWrong = els.manualWrong.checked; saveState(); };
+  els.nextBtn.onclick = proceedNext;
+
+  els.deckSelect.onchange = ()=>{
+    if (els.deckSelect.value === 'custom' && customDeck.length === 0){
+      alert("Choose a CSV file with lines like: English,French");
+      els.csvFile.click();
+      return;
+    }
+    initDeck(els.deckSelect.value);
+    renderQuestion(false);
+  };
+
+  // CSV import/export
+  els.loadCsvBtn.onclick = ()=> els.csvFile.click();
+  els.csvFile.onchange = async (ev)=>{
+    const file = ev.target.files[0];
+    if (!file) return;
+    const text = await file.text();
+    const rows = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(line=>{
+      const parts = line.split(",");
+      if (parts.length >= 2) return [parts[0].trim(), parts.slice(1).join(",").trim()];
+      return null;
+    }).filter(Boolean);
+    if (!rows.length){ alert("No valid rows found."); return; }
+    customDeck = rows;
+    els.deckSelect.value = 'custom';
+    initDeck('custom');
+    renderQuestion(false);
+  };
+
+  els.exportCsvBtn.onclick = ()=>{
+    const lines = items.map(it=>`${it.en},${it.fr}`).join("\n");
+    const blob = new Blob([lines], {type: 'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'flash-francais-deck.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  // Quick-add
+  els.addWordBtn.onclick = ()=>{
+    const raw = els.search.value.trim();
+    const m = raw.match(/^(.+?)\s*=\s*(.+)$/);
+    if (!m){ alert('Use "english = french"'); return; }
+    const en = m[1].trim(), fr = m[2].trim();
+    const deckName = els.deckSelect.value === 'custom' ? 'custom' : els.deckSelect.value;
+    if (deckName === 'custom'){ customDeck.push([en, fr]); initDeck('custom'); }
+    else { decks[deckName].push([en, fr]); initDeck(deckName); }
+    els.search.value = "";
+    renderQuestion(false);
+  };
+
+  // Shortcuts
+  document.addEventListener('keydown', (e)=>{
+    const k = e.key.toLowerCase();
+    if (waitingForNext && e.code === 'Space'){ e.preventDefault(); proceedNext(); return; }
+    if (k === 'f') els.flipMode.click();
+    if (k === 'h') els.hardMode.click();
+    if (k === 't') els.typingMode.click();
+    if (e.code === 'Space') { e.preventDefault(); els.skip.click(); }
+  });
+
+  // Boot
+  const had = loadState();
+  if (!had) initDeck('wordsA1'); else initDeck(els.deckSelect.value);
+  els.hardMode.checked = hardMode;
+  els.typingMode.checked = typingMode;
+  els.manualWrong.checked = manualWrong;
+
+  // Nudge iOS to populate voices
+  setTimeout(()=>{
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance("");
+      window.speechSynthesis.speak(u);
+      setTimeout(()=>{ if (!selectedVoice) pickThomas(); }, 150);
+    }
+  }, 150);
+})();
+</script>
+</body>
+</html>
